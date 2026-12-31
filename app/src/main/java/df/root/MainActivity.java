@@ -11,11 +11,11 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.WindowManager;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.ImageView;
@@ -221,20 +221,29 @@ public class MainActivity extends Activity implements IReporter {
         updateMethodViews();
     }
 
+    private int popupWidth() {
+        float density = getResources().getDisplayMetrics().density;
+        int available = getResources().getDisplayMetrics().widthPixels - Math.round(48 * density);
+        return Math.min(available, Math.round(280 * density));
+    }
+
     private void showSuPopup() {
         if (mSuEntries.isEmpty()) return;
-        String[] items = new String[mSuEntries.size()];
-        for (int i = 0; i < mSuEntries.size(); i++) {
-            SuManagerEntry e = mSuEntries.get(i);
-            items[i] = e.label + " (" + e.packageName + ")";
-        }
-        showTextDropdown(suSelector, items, mSelectedSuIndex, -1, index -> {
-            mSelectedSuIndex = index;
+        ListPopupWindow popup = new ListPopupWindow(this);
+        SuPopupAdapter adapter = new SuPopupAdapter(this, mSuEntries);
+        popup.setAdapter(adapter);
+        popup.setAnchorView(suSelector);
+        popup.setModal(true);
+        popup.setWidth(popupWidth());
+        popup.setOnItemClickListener((parent, view, position, id) -> {
+            mSelectedSuIndex = position;
             mPrefs.edit().putString(ExploitRunner.PREF_SU_MANAGER,
-                    mSuEntries.get(index).packageName).apply();
+                    mSuEntries.get(position).packageName).apply();
             updateSuViews();
             updateRunButton();
+            popup.dismiss();
         });
+        popup.show();
     }
 
     private void showExploitPopup() {
@@ -268,7 +277,7 @@ public class MainActivity extends Activity implements IReporter {
         popup.setAdapter(adapter);
         popup.setAnchorView(anchor);
         popup.setModal(true);
-        popup.setWidth(WindowManager.LayoutParams.WRAP_CONTENT);
+        popup.setWidth(popupWidth());
         popup.setOnItemClickListener((parent, view, position, id) -> {
             handler.onPick(position);
             popup.dismiss();
@@ -320,6 +329,26 @@ public class MainActivity extends Activity implements IReporter {
             this.packageName = pkg;
             this.label = label;
             this.icon = icon;
+        }
+    }
+
+    private static class SuPopupAdapter extends ArrayAdapter<SuManagerEntry> {
+        SuPopupAdapter(Context ctx, List<SuManagerEntry> items) {
+            super(ctx, R.layout.item_su_manager, items);
+        }
+
+        @Override
+        public View getView(int position, View convertView, ViewGroup parent) {
+            View v = convertView;
+            if (v == null) {
+                v = LayoutInflater.from(getContext())
+                        .inflate(R.layout.item_su_manager, parent, false);
+            }
+            SuManagerEntry e = getItem(position);
+            ((ImageView) v.findViewById(R.id.iconApp)).setImageDrawable(e.icon);
+            ((TextView) v.findViewById(R.id.labelApp))
+                    .setText(e.label + " (" + e.packageName + ")");
+            return v;
         }
     }
 
