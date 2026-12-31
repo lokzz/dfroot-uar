@@ -58,6 +58,7 @@ public class MainActivity extends Activity implements IReporter {
     private static final String EXPLOIT_DIRTYFRAG = "DirtyFrag (CVE-2026-43284)";
     private static final String EXPLOIT_UAR = "UAR (CVE-2026-143204)";
     private static final String EXPLOIT_TIMER = "TimerUAF (CVE-2026-98260)";
+    private static final String EXPLOIT_UHID = "UhidRoot (CVE-2026-99491)";
 
     private static final String[] TYPE_LABELS = {
             "Legacy",
@@ -92,6 +93,7 @@ public class MainActivity extends Activity implements IReporter {
     private static boolean validMethod(String method) {
         return ExploitRunner.METHOD_DFROOT.equals(method)
                 || ExploitRunner.METHOD_TIMER98260.equals(method)
+                || ExploitRunner.METHOD_UHID99491.equals(method)
                 || isUarMethod(method);
     }
 
@@ -191,9 +193,12 @@ public class MainActivity extends Activity implements IReporter {
     private void updateMethodViews() {
         boolean uar = isUarMethod(mMethod);
         boolean timer = ExploitRunner.METHOD_TIMER98260.equals(mMethod);
-        exploitValue.setText(timer ? EXPLOIT_TIMER : (uar ? EXPLOIT_UAR : EXPLOIT_DIRTYFRAG));
+        boolean uhid = ExploitRunner.METHOD_UHID99491.equals(mMethod);
+        exploitValue.setText(uhid ? EXPLOIT_UHID
+                : (timer ? EXPLOIT_TIMER : (uar ? EXPLOIT_UAR : EXPLOIT_DIRTYFRAG)));
         if (!uar) {
-            typeValue.setText(timer ? "Shizuku (shell)" : "None (Default)");
+            typeValue.setText(uhid ? "Shizuku / ADB (shell)"
+                    : (timer ? "Shizuku (shell)" : "None (Default)"));
             typeValue.setTextColor(0xFF5F7367);
             typeValue.setAlpha(1.0f);
             typeSelector.setEnabled(false);
@@ -251,14 +256,17 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private void showExploitPopup() {
-        String[] items = {EXPLOIT_DIRTYFRAG, EXPLOIT_UAR, EXPLOIT_TIMER};
+        String[] items = {EXPLOIT_DIRTYFRAG, EXPLOIT_UAR, EXPLOIT_TIMER, EXPLOIT_UHID};
         int selected = isUarMethod(mMethod) ? 1
-                : (ExploitRunner.METHOD_TIMER98260.equals(mMethod) ? 2 : 0);
+                : (ExploitRunner.METHOD_TIMER98260.equals(mMethod) ? 2
+                : (ExploitRunner.METHOD_UHID99491.equals(mMethod) ? 3 : 0));
         showTextDropdown(exploitSelector, items, selected, -1, index -> {
             if (index == 1) {
                 setMethod(mLastUarType, true);
             } else if (index == 2) {
                 setMethod(ExploitRunner.METHOD_TIMER98260, true);
+            } else if (index == 3) {
+                setMethod(ExploitRunner.METHOD_UHID99491, true);
             } else {
                 setMethod(ExploitRunner.METHOD_DFROOT, true);
             }

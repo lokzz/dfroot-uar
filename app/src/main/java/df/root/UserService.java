@@ -25,6 +25,7 @@ public class UserService extends IUserService.Stub {
     private static final String BIN = "/data/local/tmp/dfroot-timer98260";
     private static final String CONF = "/data/local/tmp/dfroot-timer98260.conf";
     private static final String LOG = "/data/local/tmp/dfroot-timer98260.log";
+    private static final String UHID_DIR = "/data/local/tmp/cve99491";
     private static final int MAX_OUTPUT = 32 * 1024;
 
     public UserService() {
@@ -138,6 +139,106 @@ public class UserService extends IUserService.Stub {
             return new String(readAll(in), "UTF-8");
         } catch (Throwable t) {
             return "";
+        }
+    }
+
+    @Override
+    public String installUhid(String apkPath) {
+        try {
+            String release = shell("uname -r").trim();
+            if (release.isEmpty()) return "ERR cannot read kernel release";
+            File dir = new File(UHID_DIR);
+            if (!dir.isDirectory() && !dir.mkdirs()) return "ERR mkdir failed: " + dir;
+            new File(dir, "tool").delete();
+            new File(dir, "tool.new").delete();
+            new File(dir, "late-load.sh").delete();
+            new File(dir, "profile.json").delete();
+            new File(dir, "profile.json.new").delete();
+            File tmpTool = new File(dir, "tool.new");
+            File tmpConf = new File(dir, "profile.json.new");
+            int toolBytes = 0;
+            String picked = null;
+            try (ZipFile zf = new ZipFile(apkPath)) {
+                ZipEntry toolEntry = findEntry(zf, "assets/uhid99491/tool");
+                ZipEntry scriptEntry = findEntry(zf, "assets/uhid99491/late-load.sh");
+                if (toolEntry == null || scriptEntry == null) {
+                    return "ERR assets/uhid99491 tool/script missing";
+                }
+                try (InputStream in = zf.getInputStream(toolEntry)) {
+                    byte[] data = readAll(in);
+                    toolBytes = data.length;
+                    writeFile(tmpTool, data);
+                }
+                try (InputStream in = zf.getInputStream(scriptEntry)) {
+                    writeFile(new File(dir, "late-load.sh"), readAll(in));
+                }
+                Enumeration<? extends ZipEntry> en = zf.entries();
+                while (en.hasMoreElements()) {
+                    ZipEntry e = en.nextElement();
+                    String name = e.getName().replace('\\', '/');
+                    if (!name.startsWith("assets/conf/") || !name.endsWith(".uhid.conf")) {
+                        continue;
+                    }
+                    byte[] data;
+                    try (InputStream in = zf.getInputStream(e)) {
+                        data = readAll(in);
+                    }
+                    String text = new String(data, "UTF-8");
+                    Matcher m = Pattern.compile("(?m)^\\s*\"release\"\\s*:\\s*\"([^\"]+)\"")
+                            .matcher(text);
+                    if (m.find() && release.equals(m.group(1))) {
+                        picked = name;
+                        writeFile(tmpConf, data);
+                        break;
+                    }
+                }
+            }
+            if (picked == null) {
+                tmpTool.delete();
+                tmpConf.delete();
+                return "ERR no UhidRoot profile for release " + release;
+            }
+            moveIntoPlace(tmpTool, new File(dir, "tool").getAbsolutePath());
+            moveIntoPlace(tmpConf, new File(dir, "profile.json").getAbsolutePath());
+            shell("chmod 755 " + UHID_DIR + "/late-load.sh");
+            return "OK uhid99491=" + toolBytes + " bytes, release=" + release
+                    + ", conf=" + picked + ", uid=" + Os.getuid();
+        } catch (Throwable t) {
+            return "ERR installUhid: " + t;
+        }
+    }
+
+    @Override
+    public String runUhid(String managerPackage) {
+        try {
+            if (managerPackage == null || !managerPackage.matches("[A-Za-z0-9._]+")) {
+                return "ERR invalid manager package";
+            }
+            File dir = new File(UHID_DIR);
+            if (!new File(dir, "tool").canExecute() || !new File(dir, "profile.json").isFile()
+                    || !new File(dir, "late-load.sh").isFile()) {
+                return "ERR UhidRoot files not deployed";
+            }
+            new File(dir, "late-load.txt").delete();
+            new File(dir, "late-load.txt.manager-started").delete();
+            new File(dir, "reclaim-calib").delete();
+            String cmd = "cd " + UHID_DIR
+                    + " && CVE99491_SPRAY_UDP=1 CVE99491_KEEP_PERMISSIVE=1 MGR_PKG='"
+                    + managerPackage + "' CVE99491_RUNMETA='ver=dfroot prof=uhid'"
+                    + " CVE99491_SHELL_CMD='OUT=" + UHID_DIR + "/late-load.txt sh "
+                    + UHID_DIR + "/late-load.sh'"
+                    + " timeout 110 ./tool --mode=real_cred --force-fire"
+                    + " --spray 4096 --spread 4096 300 --profile ./profile.json"
+                    + " --workdir " + UHID_DIR
+                    + "; rc=$?; echo TOOL_RC=$rc; echo ---late-load;"
+                    + " tail -60 " + UHID_DIR + "/late-load.txt 2>&1; exit $rc";
+            Process p = new ProcessBuilder("/system/bin/sh", "-c", cmd)
+                    .redirectErrorStream(true).start();
+            String out = new String(readAll(p.getInputStream()), "UTF-8");
+            p.waitFor(120, TimeUnit.SECONDS);
+            return out;
+        } catch (Throwable t) {
+            return "ERR runUhid: " + t;
         }
     }
 
