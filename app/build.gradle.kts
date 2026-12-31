@@ -11,9 +11,11 @@ if (signingPropsFile.exists()) signingProps.load(signingPropsFile.inputStream())
 android {
     namespace = "df.root"
     compileSdk = 37
+    ndkVersion = providers.gradleProperty("dfrootNdkVersion").orElse("28.2.13676358").get()
 
     buildFeatures {
         buildConfig = true
+        aidl = true
     }
 
     defaultConfig {
@@ -81,4 +83,6 @@ androidComponents {
 }
 
 dependencies {
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }

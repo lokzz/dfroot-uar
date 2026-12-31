@@ -57,6 +57,7 @@ public class MainActivity extends Activity implements IReporter {
 
     private static final String EXPLOIT_DIRTYFRAG = "DirtyFrag (CVE-2026-43284)";
     private static final String EXPLOIT_UAR = "UAR (CVE-2026-143204)";
+    private static final String EXPLOIT_TIMER = "TimerUAF (CVE-2026-98260)";
 
     private static final String[] TYPE_LABELS = {
             "Legacy",
@@ -89,7 +90,9 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private static boolean validMethod(String method) {
-        return ExploitRunner.METHOD_DFROOT.equals(method) || isUarMethod(method);
+        return ExploitRunner.METHOD_DFROOT.equals(method)
+                || ExploitRunner.METHOD_TIMER98260.equals(method)
+                || isUarMethod(method);
     }
 
     @Override
@@ -187,9 +190,10 @@ public class MainActivity extends Activity implements IReporter {
 
     private void updateMethodViews() {
         boolean uar = isUarMethod(mMethod);
-        exploitValue.setText(uar ? EXPLOIT_UAR : EXPLOIT_DIRTYFRAG);
+        boolean timer = ExploitRunner.METHOD_TIMER98260.equals(mMethod);
+        exploitValue.setText(timer ? EXPLOIT_TIMER : (uar ? EXPLOIT_UAR : EXPLOIT_DIRTYFRAG));
         if (!uar) {
-            typeValue.setText("None (Default)");
+            typeValue.setText(timer ? "Shizuku (shell)" : "None (Default)");
             typeValue.setTextColor(0xFF5F7367);
             typeValue.setAlpha(1.0f);
             typeSelector.setEnabled(false);
@@ -247,11 +251,14 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private void showExploitPopup() {
-        String[] items = {EXPLOIT_DIRTYFRAG, EXPLOIT_UAR};
-        int selected = isUarMethod(mMethod) ? 1 : 0;
+        String[] items = {EXPLOIT_DIRTYFRAG, EXPLOIT_UAR, EXPLOIT_TIMER};
+        int selected = isUarMethod(mMethod) ? 1
+                : (ExploitRunner.METHOD_TIMER98260.equals(mMethod) ? 2 : 0);
         showTextDropdown(exploitSelector, items, selected, -1, index -> {
             if (index == 1) {
                 setMethod(mLastUarType, true);
+            } else if (index == 2) {
+                setMethod(ExploitRunner.METHOD_TIMER98260, true);
             } else {
                 setMethod(ExploitRunner.METHOD_DFROOT, true);
             }
