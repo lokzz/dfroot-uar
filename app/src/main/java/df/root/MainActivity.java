@@ -97,7 +97,13 @@ public class MainActivity extends Activity implements IReporter {
 
         String[] methods = {
                 "Exploit: DirtyFrag (CVE-2026-43284)",
-                "Exploit: UAR (CVE-2026-143204)"
+                "Exploit: UAR legacy (CVE-2026-143204)",
+                "Exploit: UAR app-domain (CVE-2026-143204)"
+        };
+        final String[] methodValues = {
+                ExploitRunner.METHOD_DFROOT,
+                ExploitRunner.METHOD_UAR,
+                ExploitRunner.METHOD_UAR_APPDOMAIN
         };
         ArrayAdapter<String> methodAdapter = new ArrayAdapter<>(this,
                 R.layout.item_method_spinner, methods);
@@ -105,12 +111,15 @@ public class MainActivity extends Activity implements IReporter {
         spinnerMethod.setAdapter(methodAdapter);
         String savedMethod = prefs.getString(ExploitRunner.PREF_METHOD,
                 ExploitRunner.METHOD_DFROOT);
-        spinnerMethod.setSelection(ExploitRunner.METHOD_UAR.equals(savedMethod) ? 1 : 0);
+        int savedMethodIndex = 0;
+        for (int i = 0; i < methodValues.length; i++) {
+            if (methodValues[i].equals(savedMethod)) { savedMethodIndex = i; break; }
+        }
+        spinnerMethod.setSelection(savedMethodIndex);
         spinnerMethod.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
-                prefs.edit().putString(ExploitRunner.PREF_METHOD,
-                        pos == 1 ? ExploitRunner.METHOD_UAR : ExploitRunner.METHOD_DFROOT).apply();
+                prefs.edit().putString(ExploitRunner.PREF_METHOD, methodValues[pos]).apply();
             }
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
@@ -136,6 +145,27 @@ public class MainActivity extends Activity implements IReporter {
             outputView.setText("");
             mExec.execute(this::runExploit);
         });
+
+        if (BuildConfig.DEBUG) {
+            Intent launch = getIntent();
+            String forcedMethod = launch != null ? launch.getStringExtra("method") : null;
+            if (forcedMethod != null) {
+                for (int i = 0; i < methodValues.length; i++) {
+                    if (methodValues[i].equals(forcedMethod)) {
+                        spinnerMethod.setSelection(i);
+                        prefs.edit().putString(ExploitRunner.PREF_METHOD, forcedMethod).apply();
+                        break;
+                    }
+                }
+            }
+            if (launch != null && launch.getBooleanExtra("autorun", false)) {
+                btnRun.post(() -> {
+                    updateRunButton();
+                    if (btnRun.isEnabled()) btnRun.performClick();
+                    else report("autorun: launch button disabled\n");
+                });
+            }
+        }
     }
 
     @Override

@@ -66,3 +66,18 @@ set_source_files_properties(uar/uar_exp.c PROPERTIES
     OBJECT_DEPENDS "${KO_FILES}")
 target_link_options(uar PRIVATE -Wl,-z,max-page-size=16384)
 
+# UAR app-domain umh-61821 chain (CVE-2026-143204) + its root helper.
+add_executable(uar61821 appdomain/uar_61821.c appdomain/profile.c)
+set_target_properties(uar61821 PROPERTIES
+    PREFIX "lib"
+    SUFFIX ".so"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
+target_link_options(uar61821 PRIVATE -Wl,-z,max-page-size=16384)
+
+add_executable(umhhelper appdomain/umh_ksu_helper.c)
+set_target_properties(umhhelper PROPERTIES
+    PREFIX "lib"
+    SUFFIX ".so"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
+target_link_options(umhhelper PRIVATE -Wl,-z,max-page-size=16384)
+
