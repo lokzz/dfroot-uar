@@ -90,3 +90,11 @@ set_target_properties(umhhelper PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
 target_link_options(umhhelper PRIVATE -Wl,-z,max-page-size=16384)
 
+# CVE-2026-21385 KGSL alignment diagnostic (no root chain yet).
+add_executable(kgslprobe kgsl_probe.c)
+set_target_properties(kgslprobe PROPERTIES
+    PREFIX "lib"
+    SUFFIX ".so"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
+target_link_options(kgslprobe PRIVATE -Wl,-z,max-page-size=16384)
+
