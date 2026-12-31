@@ -7,12 +7,6 @@
         android:summary="Automatically run DFRoot on device boot" />
 
     <SwitchPreference
-        android:key="show_uar_verification"
-        android:title="Show UAR Verification"
-        android:summary="Show the helper verification/status block at the end of UAR exploit logs"
-        android:defaultValue="false" />
-
-    <SwitchPreference
         android:key="soft_reboot"
         android:title="Auto Soft Reboot"
         android:summary="Applies to both Manual Start and Start at Boot."
@@ -22,6 +16,12 @@
         android:key="disable_modules"
         android:title="Disable KSU Modules"
         android:summary="Turn this on if a broken module is crashing your device. The next run will launch with all modules disabled."
+        android:defaultValue="false" />
+
+    <SwitchPreference
+        android:key="show_uar_verification"
+        android:title="Show UAR Verification"
+        android:summary="Show the helper verification/status block at the end of UAR exploit logs"
         android:defaultValue="false" />
 
 </PreferenceScreen>
