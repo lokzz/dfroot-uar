@@ -22,17 +22,36 @@ public class SettingsFragment extends PreferenceFragment {
         ComponentName bootReceiver = new ComponentName(ctx, BootReceiver.class);
         SwitchPreference bootPref = (SwitchPreference) findPreference("boot_start");
         bootPref.setPersistent(false);
-        String selectedMethod = dePrefs.getString(ExploitRunner.PREF_METHOD,
-                ExploitRunner.METHOD_DFROOT);
-        bootPref.setSummary("Automatically run DFRoot on device boot (selected: "
-                + ExploitRunner.methodDisplayName(selectedMethod) + ")");
         int state = ctx.getPackageManager().getComponentEnabledSetting(bootReceiver);
-        bootPref.setChecked(state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
+        boolean bootEnabled = state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        bootPref.setChecked(bootEnabled);
+        if (bootEnabled) {
+            String bootMethod = dePrefs.getString(ExploitRunner.PREF_BOOT_METHOD,
+                    dePrefs.getString(ExploitRunner.PREF_METHOD, ExploitRunner.METHOD_DFROOT));
+            bootPref.setSummary("Automatically run DFRoot on device boot\n(selected: "
+                    + ExploitRunner.methodDisplayName(bootMethod) + ")");
+        } else {
+            bootPref.setSummary("Automatically run DFRoot on device boot");
+        }
         bootPref.setOnPreferenceChangeListener((pref, value) -> {
+            boolean on = (Boolean) value;
             ctx.getPackageManager().setComponentEnabledSetting(bootReceiver,
-                    (Boolean) value ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                                    : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                       : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                     PackageManager.DONT_KILL_APP);
+            if (on) {
+                // Snapshot the current selection only when enabling boot start;
+                // BootReceiver reads this snapshot through ExploitRunner.runBoot().
+                String current = dePrefs.getString(ExploitRunner.PREF_METHOD,
+                        ExploitRunner.METHOD_DFROOT);
+                dePrefs.edit().putString(ExploitRunner.PREF_BOOT_METHOD, current).commit();
+                ((SwitchPreference) pref).setSummary(
+                        "Automatically run DFRoot on device boot\n(selected: "
+                        + ExploitRunner.methodDisplayName(current) + ")");
+            } else {
+                dePrefs.edit().remove(ExploitRunner.PREF_BOOT_METHOD).commit();
+                ((SwitchPreference) pref).setSummary("Automatically run DFRoot on device boot");
+            }
             return true;
         });
 

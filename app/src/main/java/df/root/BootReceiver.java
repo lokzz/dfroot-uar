@@ -29,7 +29,7 @@ public class BootReceiver extends BroadcastReceiver implements IReporter {
         wl.acquire();
         new Thread(() -> {
             try {
-                int rc = ExploitRunner.run(deCtx, this);
+                int rc = ExploitRunner.runBoot(deCtx, this);
                 Log.i(TAG, "boot: exploit rc=" + rc);
             } catch (Exception e) {
                 Log.e(TAG, "boot: exploit exception", e);
