@@ -69,6 +69,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Create local test keystore
+        run: |
+          keytool -genkeypair -keystore keystore.jks -storetype JKS \
+            -storepass df-ksu -keypass df-ksu -alias df-ksu \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=DFRoot-UAR"
+          printf 'KEYSTORE_FILE=../keystore.jks\nKEYSTORE_PASSWORD=df-ksu\nKEY_ALIAS=df-ksu\nKEY_PASSWORD=df-ksu\n' > signing.properties
+
       - name: Build DFRoot APK
         run: ./gradlew :app:assembleDebug
 
