@@ -17,11 +17,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "df.root"
+        applicationId = "df.root.uar"
         minSdk = 32
         targetSdk = 37
         versionCode = 407
-        versionName = "4.7"
+        versionName = "4.7-uar"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

@@ -39,6 +39,7 @@ public class MainActivity extends Activity implements IReporter {
     private ScrollView outputScroll;
     private TextView outputView;
     private Spinner spinnerSuManager;
+    private Spinner spinnerMethod;
     private Context mDeCtx;
     private final Handler mMain = new Handler(Looper.getMainLooper());
     private final Executor mExec = Executors.newSingleThreadExecutor();
@@ -65,6 +66,7 @@ public class MainActivity extends Activity implements IReporter {
         outputScroll = findViewById(R.id.outputScroll);
         outputView = findViewById(R.id.outputView);
         spinnerSuManager = findViewById(R.id.spinnerSuManager);
+        spinnerMethod = findViewById(R.id.spinnerMethod);
 
         PackageManager pm = getPackageManager();
         List<SuManagerEntry> entries = new ArrayList<>();
@@ -92,6 +94,27 @@ public class MainActivity extends Activity implements IReporter {
         if (!savedFound && saved != null) { // Saved manager was uninstalled
             prefs.edit().remove(ExploitRunner.PREF_SU_MANAGER).apply();
         }
+
+        String[] methods = {
+                "Exploit: DirtyFrag (CVE-2026-43284)",
+                "Exploit: UAR (CVE-2026-143204)"
+        };
+        ArrayAdapter<String> methodAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item, methods);
+        methodAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerMethod.setAdapter(methodAdapter);
+        String savedMethod = prefs.getString(ExploitRunner.PREF_METHOD,
+                ExploitRunner.METHOD_DFROOT);
+        spinnerMethod.setSelection(ExploitRunner.METHOD_UAR.equals(savedMethod) ? 1 : 0);
+        spinnerMethod.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int pos, long id) {
+                prefs.edit().putString(ExploitRunner.PREF_METHOD,
+                        pos == 1 ? ExploitRunner.METHOD_UAR : ExploitRunner.METHOD_DFROOT).apply();
+            }
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
 
         spinnerSuManager.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override

@@ -55,3 +55,14 @@ set_target_properties(bootstrap PROPERTIES
     SUFFIX ".so"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
 target_link_options(bootstrap PRIVATE -Wl,-z,max-page-size=16384)
+
+# UAR (CVE-2026-143204) alternative exploit backend.
+add_executable(uar uar/uar_exp.c)
+set_target_properties(uar PROPERTIES
+    PREFIX "lib"
+    SUFFIX ".so"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
+set_source_files_properties(uar/uar_exp.c PROPERTIES
+    OBJECT_DEPENDS "${KO_FILES}")
+target_link_options(uar PRIVATE -Wl,-z,max-page-size=16384)
+
