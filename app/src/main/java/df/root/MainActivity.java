@@ -197,8 +197,7 @@ public class MainActivity extends Activity implements IReporter {
         exploitValue.setText(uhid ? EXPLOIT_UHID
                 : (timer ? EXPLOIT_TIMER : (uar ? EXPLOIT_UAR : EXPLOIT_DIRTYFRAG)));
         if (!uar) {
-            typeValue.setText(uhid ? "Shizuku / ADB (shell)"
-                    : (timer ? "Shizuku (shell)" : "None (Default)"));
+            typeValue.setText("None (Default)");
             typeValue.setTextColor(0xFF5F7367);
             typeValue.setAlpha(1.0f);
             typeSelector.setEnabled(false);
