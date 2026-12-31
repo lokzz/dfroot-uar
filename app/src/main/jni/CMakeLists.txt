@@ -74,6 +74,15 @@ set_target_properties(uar61821 PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
 target_link_options(uar61821 PRIVATE -Wl,-z,max-page-size=16384)
 
+# UAR Stage A leak + CVE-2026-53362 IPv6 fraggap write (deterministic
+# Stage B/C; same root helper).
+add_executable(gg61821 appdomain/gg_61821.c appdomain/profile.c)
+set_target_properties(gg61821 PROPERTIES
+    PREFIX "lib"
+    SUFFIX ".so"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
+target_link_options(gg61821 PRIVATE -Wl,-z,max-page-size=16384)
+
 add_executable(umhhelper appdomain/umh_ksu_helper.c)
 set_target_properties(umhhelper PROPERTIES
     PREFIX "lib"

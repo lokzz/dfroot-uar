@@ -98,12 +98,14 @@ public class MainActivity extends Activity implements IReporter {
         String[] methods = {
                 "Exploit: DirtyFrag (CVE-2026-43284)",
                 "Exploit: UAR legacy (CVE-2026-143204)",
-                "Exploit: UAR app-domain (CVE-2026-143204)"
+                "Exploit: UAR app-domain (CVE-2026-143204)",
+                "Exploit: UAR+fraggap (CVE-2026-53362)"
         };
         final String[] methodValues = {
                 ExploitRunner.METHOD_DFROOT,
                 ExploitRunner.METHOD_UAR,
-                ExploitRunner.METHOD_UAR_APPDOMAIN
+                ExploitRunner.METHOD_UAR_APPDOMAIN,
+                ExploitRunner.METHOD_UAR_FRAGGAP
         };
         ArrayAdapter<String> methodAdapter = new ArrayAdapter<>(this,
                 R.layout.item_method_spinner, methods);
