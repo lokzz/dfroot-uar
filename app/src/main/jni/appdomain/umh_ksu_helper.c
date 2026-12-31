@@ -1755,6 +1755,14 @@ int main(int argc, char **argv)
 	}
 	/* Optional post-jailbreak vendor guard unload (default on OnePlus). */
 	unload_kernel_guard(argc, argv);
+	if (live) {
+		/* Same one-shot guard as DirtyFrag/UAR legacy: once root is
+		 * live, Launch Root disables and boot auto-start skips. */
+		int dfd = open("/dev/df", O_WRONLY | O_CREAT | O_CLOEXEC, 0600);
+
+		if (dfd >= 0)
+			close(dfd);
+	}
 	{
 		int e = write_enforce("1\n");
 
