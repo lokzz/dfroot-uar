@@ -107,8 +107,30 @@ public class MainActivity extends Activity implements IReporter {
                 ExploitRunner.METHOD_UAR_APPDOMAIN,
                 ExploitRunner.METHOD_UAR_FRAGGAP
         };
-        ArrayAdapter<String> methodAdapter = new ArrayAdapter<>(this,
-                R.layout.item_method_spinner, methods);
+        int legacyIndex = -1;
+        for (int i = 0; i < methodValues.length; i++) {
+            if (ExploitRunner.METHOD_UAR.equals(methodValues[i])) {
+                legacyIndex = i;
+                break;
+            }
+        }
+        final int dimmedPos = legacyIndex;
+        ArrayAdapter<String> methodAdapter = new ArrayAdapter<String>(this,
+                R.layout.item_method_spinner, methods) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                View v = super.getView(position, convertView, parent);
+                v.setAlpha(position == dimmedPos ? 0.4f : 1.0f);
+                return v;
+            }
+
+            @Override
+            public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                View v = super.getDropDownView(position, convertView, parent);
+                v.setAlpha(position == dimmedPos ? 0.4f : 1.0f);
+                return v;
+            }
+        };
         methodAdapter.setDropDownViewResource(R.layout.item_method_dropdown);
         spinnerMethod.setAdapter(methodAdapter);
         String savedMethod = prefs.getString(ExploitRunner.PREF_METHOD,
