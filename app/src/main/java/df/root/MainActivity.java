@@ -223,7 +223,6 @@ public class MainActivity extends Activity implements IReporter {
             mPrefs.edit().putString(ExploitRunner.PREF_METHOD, mMethod).apply();
         }
         updateMethodViews();
-        updateRunButton();
     }
 
     private int popupWidth() {
@@ -309,9 +308,7 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private void updateRunButton() {
-        boolean hooked = new File("/dev/df").exists();
-        boolean timer = ExploitRunner.METHOD_TIMER98260.equals(mMethod);
-        btnRun.setEnabled(mSelectedSuIndex >= 0 && (!hooked || timer));
+        btnRun.setEnabled(mSelectedSuIndex >= 0 && !new File("/dev/df").exists());
     }
 
     private void runExploit() {
