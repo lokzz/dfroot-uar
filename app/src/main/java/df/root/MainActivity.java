@@ -100,8 +100,8 @@ public class MainActivity extends Activity implements IReporter {
                 "Exploit: UAR (CVE-2026-143204)"
         };
         ArrayAdapter<String> methodAdapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, methods);
-        methodAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                R.layout.item_method_spinner, methods);
+        methodAdapter.setDropDownViewResource(R.layout.item_method_dropdown);
         spinnerMethod.setAdapter(methodAdapter);
         String savedMethod = prefs.getString(ExploitRunner.PREF_METHOD,
                 ExploitRunner.METHOD_DFROOT);
