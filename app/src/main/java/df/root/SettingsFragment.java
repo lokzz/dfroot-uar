@@ -36,6 +36,16 @@ public class SettingsFragment extends PreferenceFragment {
             return true;
         });
 
+        SwitchPreference showUarVerifyPref = (SwitchPreference) findPreference("show_uar_verification");
+        showUarVerifyPref.setPersistent(false);
+        showUarVerifyPref.setChecked(dePrefs.getBoolean(
+                ExploitRunner.PREF_SHOW_UAR_VERIFICATION, false));
+        showUarVerifyPref.setOnPreferenceChangeListener((pref, value) -> {
+            dePrefs.edit().putBoolean(ExploitRunner.PREF_SHOW_UAR_VERIFICATION,
+                    (Boolean) value).commit();
+            return true;
+        });
+
         SwitchPreference softRebootPref = (SwitchPreference) findPreference("soft_reboot");
         softRebootPref.setPersistent(false);
         softRebootPref.setChecked(dePrefs.getBoolean("soft_reboot", false));
