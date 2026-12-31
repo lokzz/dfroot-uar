@@ -22,6 +22,10 @@ public class SettingsFragment extends PreferenceFragment {
         ComponentName bootReceiver = new ComponentName(ctx, BootReceiver.class);
         SwitchPreference bootPref = (SwitchPreference) findPreference("boot_start");
         bootPref.setPersistent(false);
+        String selectedMethod = dePrefs.getString(ExploitRunner.PREF_METHOD,
+                ExploitRunner.METHOD_DFROOT);
+        bootPref.setSummary("Automatically run DFRoot on device boot (selected: "
+                + ExploitRunner.methodDisplayName(selectedMethod) + ")");
         int state = ctx.getPackageManager().getComponentEnabledSetting(bootReceiver);
         bootPref.setChecked(state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
         bootPref.setOnPreferenceChangeListener((pref, value) -> {
@@ -36,7 +40,8 @@ public class SettingsFragment extends PreferenceFragment {
         softRebootPref.setPersistent(false);
         softRebootPref.setChecked(dePrefs.getBoolean("soft_reboot", false));
         softRebootPref.setOnPreferenceChangeListener((pref, value) -> {
-            dePrefs.edit().putBoolean("soft_reboot", (Boolean) value).apply();
+            // commit() so the bootstrap helper never reads a stale value.
+            dePrefs.edit().putBoolean("soft_reboot", (Boolean) value).commit();
             return true;
         });
 
@@ -44,7 +49,7 @@ public class SettingsFragment extends PreferenceFragment {
         disableModulesPref.setPersistent(false);
         disableModulesPref.setChecked(dePrefs.getBoolean("disable_modules", false));
         disableModulesPref.setOnPreferenceChangeListener((pref, value) -> {
-            dePrefs.edit().putBoolean("disable_modules", (Boolean) value).apply();
+            dePrefs.edit().putBoolean("disable_modules", (Boolean) value).commit();
             return true;
         });
     }

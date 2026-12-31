@@ -3161,6 +3161,7 @@ static _Noreturn void uar_handoff(unsigned int stage_index)
 	int tmp_ready;
 	int app_ready;
 
+	printf("=== handoff ===\n");
 	printf("UAR: root=%u euid=%u stage=%u\n", (unsigned int)getuid(),
 	       (unsigned int)geteuid(), stage_index + 1U);
 	fflush(stdout);
@@ -3312,6 +3313,8 @@ int main(int argc, char **argv)
 		return EXIT_FAILURE;
 	}
 
+	printf("=== leak ===\n");
+	fflush(stdout);
 	for (stage_index = 0; stage_index < FULL_LEAK_MAX_STAGES;
 	     stage_index++) {
 		unsigned int rotation = stage_index & 3U;
@@ -3341,6 +3344,8 @@ int main(int argc, char **argv)
 				     cpu_ring[1], cpu_ring[2], cpu_ring[3],
 				     cpu_ring[0], slide);
 
+	printf("=== final ===\n");
+	fflush(stdout);
 	for (stage_index = 0; stage_index < FULL_FINAL_MAX_STAGES;
 	     stage_index++) {
 		unsigned int rotation = stage_index + 2U;
