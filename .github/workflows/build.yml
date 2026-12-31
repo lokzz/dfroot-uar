@@ -29,8 +29,20 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Reuse a previously built KO when lkm/** and the ddk-min container
+      # tag/salt are unchanged. Bump the trailing -vN salt if the strip
+      # command or container image changes.
+      - name: Cache dfroot.ko
+        id: cache-lkm
+        uses: actions/cache@v4
+        with:
+          path: out/dfroot-${{ matrix.kmi }}.ko
+          key: dfroot-lkm-${{ matrix.kmi }}-${{ hashFiles('lkm/**') }}-ddk-min-20260828-v1
+
       - name: Build dfroot.ko
+        if: steps.cache-lkm.outputs.cache-hit != 'true'
         run: |
+          mkdir -p $GITHUB_WORKSPACE/out
           cd lkm
           make -j$(nproc)
           llvm-objcopy --strip-unneeded \
@@ -39,7 +51,6 @@ jobs:
             -R .BTF -R .BTF.base -R .llvm_addrsig \
             -R .hyp.text -R .hyp.bss -R .hyp.rodata -R .hyp.event_ids \
             -R .hyp.patchable_function_entries -R .hyp.data dfroot.ko
-          mkdir -p $GITHUB_WORKSPACE/out
           cp dfroot.ko $GITHUB_WORKSPACE/out/dfroot-${{ matrix.kmi }}.ko
           make clean
 
