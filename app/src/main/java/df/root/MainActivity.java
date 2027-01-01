@@ -62,6 +62,7 @@ public class MainActivity extends Activity implements IReporter {
     private static final String EXPLOIT_VMA = "VMA Pad (CVE-2026-58845)";
     private static final String EXPLOIT_BADEPOLL = "Bad Epoll (CVE-2026-46242)";
     private static final String EXPLOIT_HIST = "Hist UAF (CVE-2026-99235)";
+    private static final String EXPLOIT_DIRTYCLONE = "DirtyClone (CVE-2026-43503)";
 
     private static final String[] TYPE_LABELS = {
             "Legacy",
@@ -100,6 +101,7 @@ public class MainActivity extends Activity implements IReporter {
                 || ExploitRunner.METHOD_VMA58845.equals(method)
                 || ExploitRunner.METHOD_BADEPOLL.equals(method)
                 || ExploitRunner.METHOD_HIST99235.equals(method)
+                || ExploitRunner.METHOD_DIRTYCLONE.equals(method)
                 || isUarMethod(method);
     }
 
@@ -203,11 +205,13 @@ public class MainActivity extends Activity implements IReporter {
         boolean vma = ExploitRunner.METHOD_VMA58845.equals(mMethod);
         boolean badEpoll = ExploitRunner.METHOD_BADEPOLL.equals(mMethod);
         boolean hist = ExploitRunner.METHOD_HIST99235.equals(mMethod);
-        exploitValue.setText(hist ? EXPLOIT_HIST
+        boolean dirtyClone = ExploitRunner.METHOD_DIRTYCLONE.equals(mMethod);
+        exploitValue.setText(dirtyClone ? EXPLOIT_DIRTYCLONE
+                : (hist ? EXPLOIT_HIST
                 : (badEpoll ? EXPLOIT_BADEPOLL
                 : (vma ? EXPLOIT_VMA
                 : (uhid ? EXPLOIT_UHID
-                : (timer ? EXPLOIT_TIMER : (uar ? EXPLOIT_UAR : EXPLOIT_DIRTYFRAG))))));
+                : (timer ? EXPLOIT_TIMER : (uar ? EXPLOIT_UAR : EXPLOIT_DIRTYFRAG)))))));
         if (!uar) {
             typeValue.setText("None (Default)");
             typeValue.setTextColor(0xFF5F7367);
@@ -268,13 +272,15 @@ public class MainActivity extends Activity implements IReporter {
 
     private void showExploitPopup() {
         String[] items = {EXPLOIT_DIRTYFRAG, EXPLOIT_UAR, EXPLOIT_TIMER,
-                EXPLOIT_VMA, EXPLOIT_UHID, EXPLOIT_HIST, EXPLOIT_BADEPOLL};
+                EXPLOIT_VMA, EXPLOIT_UHID, EXPLOIT_HIST, EXPLOIT_BADEPOLL,
+                EXPLOIT_DIRTYCLONE};
         int selected = isUarMethod(mMethod) ? 1
                 : (ExploitRunner.METHOD_TIMER98260.equals(mMethod) ? 2
                 : (ExploitRunner.METHOD_VMA58845.equals(mMethod) ? 3
                 : (ExploitRunner.METHOD_UHID99491.equals(mMethod) ? 4
                 : (ExploitRunner.METHOD_HIST99235.equals(mMethod) ? 5
-                : (ExploitRunner.METHOD_BADEPOLL.equals(mMethod) ? 6 : 0)))));
+                : (ExploitRunner.METHOD_BADEPOLL.equals(mMethod) ? 6
+                : (ExploitRunner.METHOD_DIRTYCLONE.equals(mMethod) ? 7 : 0))))));
         showTextDropdown(exploitSelector, items, selected, -1, index -> {
             if (index == 1) {
                 setMethod(mLastUarType, true);
@@ -288,6 +294,8 @@ public class MainActivity extends Activity implements IReporter {
                 setMethod(ExploitRunner.METHOD_HIST99235, true);
             } else if (index == 6) {
                 setMethod(ExploitRunner.METHOD_BADEPOLL, true);
+            } else if (index == 7) {
+                setMethod(ExploitRunner.METHOD_DIRTYCLONE, true);
             } else {
                 setMethod(ExploitRunner.METHOD_DFROOT, true);
             }
