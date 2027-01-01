@@ -58,7 +58,7 @@ public class MainActivity extends Activity implements IReporter {
     private static final String EXPLOIT_DIRTYFRAG = "DirtyFrag (CVE-2026-43284)";
     private static final String EXPLOIT_UAR = "UAR (CVE-2026-143204)";
     private static final String EXPLOIT_TIMER = "TimerUAF (CVE-2026-98260)";
-    private static final String EXPLOIT_UHID = "UhidRoot (CVE-2026-99491)";
+    private static final String EXPLOIT_UHID = "UHIDRoot (CVE-2026-98499 + 99491)";
     private static final String EXPLOIT_VMA = "VMA Pad (CVE-2026-58845)";
     private static final String EXPLOIT_BADEPOLL = "Bad Epoll (CVE-2026-46242)";
     private static final String EXPLOIT_HIST = "Hist UAF (CVE-2026-99235)";

@@ -20,8 +20,8 @@
 
     <SwitchPreference
         android:key="show_uar_verification"
-        android:title="Show UAR Verification"
-        android:summary="Show the helper verification/status block at the end of UAR exploit logs"
+        android:title="Show Verification Output"
+        android:summary="Show helper verification blocks, KSU_LOADED, and root-check (uid=0) lines in exploit logs"
         android:defaultValue="false" />
 
     <SwitchPreference

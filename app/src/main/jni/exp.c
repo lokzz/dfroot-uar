@@ -538,7 +538,7 @@ static int setup(int argc, char **argv) {
 }
 
 static int exploit(void) {
-    printf("\n=== exploit (patching files) ===\n");
+    printf("\n=== exploit ===\n");
 
     int rc = 3;
     if (patch_helper()) goto done;
@@ -559,7 +559,7 @@ static int exploit(void) {
     rc = 2;
     usleep(500000);
     
-    printf("\n=== init  ===\n");
+    printf("\n=== init ===\n");
     createOrphanProcess();
 
     static const struct {
