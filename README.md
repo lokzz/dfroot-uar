@@ -18,6 +18,22 @@ MixedRoot is an Android rooting tool.
 
 > If you have a custom KernelSU fork for a specific manufacturer, please make a pull request to add it here.
 
+## Exploits
+
+- DirtyFrag (CVE-2026-43284)
+- DirtyClone (CVE-2026-43503)
+- UAR (CVE-2026-143204)
+  - Legacy
+  - Fraggap (CVE-2026-53362)
+  - App-Domain
+- TimerUAF (CVE-2026-98260)
+- VMA Pad (CVE-2026-58845)
+- UHIDRoot (CVE-2026-98499 + 99491)
+- Hist UAF (CVE-2026-99235)
+- Bad Epoll (CVE-2026-46242)
+
+> For other exploits, please open an issue or a pull request.
+
 ## AI Usage
 
 AI was used in this fork for code exploration, exploit porting, UI changes, and documentation.
