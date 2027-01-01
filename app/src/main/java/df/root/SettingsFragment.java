@@ -66,11 +66,23 @@ public class SettingsFragment extends PreferenceFragment {
         });
 
         SwitchPreference softRebootPref = (SwitchPreference) findPreference("soft_reboot");
+        SwitchPreference fixVectorPref = (SwitchPreference) findPreference("fix_vector_reboot");
         softRebootPref.setPersistent(false);
         softRebootPref.setChecked(dePrefs.getBoolean("soft_reboot", false));
+        fixVectorPref.setPersistent(false);
+        fixVectorPref.setChecked(dePrefs.getBoolean(
+                ExploitRunner.PREF_FIX_VECTOR_REBOOT, true));
+        updateFixVectorState(fixVectorPref, softRebootPref.isChecked());
         softRebootPref.setOnPreferenceChangeListener((pref, value) -> {
             // commit() so the bootstrap helper never reads a stale value.
-            dePrefs.edit().putBoolean("soft_reboot", (Boolean) value).commit();
+            boolean on = (Boolean) value;
+            dePrefs.edit().putBoolean("soft_reboot", on).commit();
+            updateFixVectorState(fixVectorPref, on);
+            return true;
+        });
+        fixVectorPref.setOnPreferenceChangeListener((pref, value) -> {
+            dePrefs.edit().putBoolean(ExploitRunner.PREF_FIX_VECTOR_REBOOT,
+                    (Boolean) value).commit();
             return true;
         });
 
@@ -81,5 +93,12 @@ public class SettingsFragment extends PreferenceFragment {
             dePrefs.edit().putBoolean("disable_modules", (Boolean) value).commit();
             return true;
         });
+    }
+
+    private static void updateFixVectorState(SwitchPreference pref, boolean autoSoftReboot) {
+        pref.setEnabled(!autoSoftReboot);
+        pref.setSummary(autoSoftReboot
+                ? "Disabled while Auto Soft Reboot is on"
+                : "Temporarily hide the Vector module during late-load so its daemon does not restart zygote.");
     }
 }

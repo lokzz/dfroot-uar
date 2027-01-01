@@ -9,4 +9,10 @@ interface IUserService {
     String suCheck() = 5;
     String installUhid(String apkPath) = 6;
     String runUhid(String managerPackage) = 7;
+    String installBadEpoll(String apkPath) = 8;
+    String runBadEpoll(String managerPackage) = 9;
+    String readBadEpollLogTail() = 10;
+    String installHist(String apkPath) = 11;
+    String runHist() = 12;
+    String readHistLogTail() = 13;
 }

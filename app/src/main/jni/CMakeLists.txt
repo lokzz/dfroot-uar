@@ -90,6 +90,16 @@ set_target_properties(umhhelper PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
 target_link_options(umhhelper PRIVATE -Wl,-z,max-page-size=16384)
 
+# CVE-2026-58845 VMA-pad page-cache write + init hook + dfroot.ko.
+# The staged stage1 blob is embedded in stage1_inc.S (428 bytes, tail cave).
+add_executable(cve58845 cve58845/cve58845.c cve58845/stage1_inc.S)
+set_target_properties(cve58845 PROPERTIES
+    PREFIX "lib"
+    SUFFIX ".so"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}")
+target_include_directories(cve58845 PRIVATE "${JNI_DIR}/cve58845")
+target_link_options(cve58845 PRIVATE -Wl,-z,max-page-size=16384)
+
 # CVE-2026-21385 KGSL alignment diagnostic (no root chain yet).
 add_executable(kgslprobe kgsl_probe.c)
 set_target_properties(kgslprobe PROPERTIES

@@ -26,6 +26,62 @@ KM=""
 KM_PID=""
 _CLEANED=0
 
+# ---- DFRoot: keep zygisk_vector out of late-load unless soft_reboot is on ----
+# Vector's daemon cannot inject into the already-running system_server during
+# ksud late-load and issues `ctl.restart zygote` after its retries. That is a
+# module-initiated soft reboot, independent of DFRoot's soft_reboot pref. Hide
+# the module from this late-load only (KernelSU `disable` marker), then restore
+# it so it loads normally on the next boot.
+VEC_MOD=/data/adb/modules/zygisk_vector
+VEC_DIS="$VEC_MOD/disable"
+VEC_ARMED=0
+DF_PREFS=/data/user_de/0/df.root.uar/shared_prefs/dfroot.xml
+
+soft_reboot_enabled() {
+    [ -r "$DF_PREFS" ] || return 1
+    tr '\n' ' ' < "$DF_PREFS" 2>/dev/null | grep -q 'name="soft_reboot"[^>]*value="true"'
+}
+
+fix_vector_reboot_enabled() {
+    [ -r "$DF_PREFS" ] || return 0
+    ! tr '\n' ' ' < "$DF_PREFS" 2>/dev/null | grep -q 'name="fix_vector_reboot"[^>]*value="false"'
+}
+
+vector_guard_arm() {
+    [ -d "$VEC_MOD" ] || return 0
+    if [ -e "$VEC_DIS" ]; then
+        log "[*] vector guard: zygisk_vector already disabled; left as-is"
+        return 0
+    fi
+    if (set -C; : > "$VEC_DIS") 2>/dev/null; then
+        chmod 644 "$VEC_DIS" 2>/dev/null
+        VEC_ARMED=1
+        log "[*] vector guard: temporarily disabled zygisk_vector for late-load (soft_reboot=false)"
+    else
+        log "[!] vector guard: could not create $VEC_DIS; late-load may restart zygote"
+    fi
+}
+
+vector_guard_restore() {
+    [ "$VEC_ARMED" = "1" ] || return 0
+    VEC_ARMED=0
+    if rm -f "$VEC_DIS" 2>/dev/null && [ ! -e "$VEC_DIS" ]; then
+        log "[*] vector guard: restored zygisk_vector (enabled next boot; inactive this boot)"
+        return 0
+    fi
+    # ksud switches SELinux back to enforcing; retry in the ksu domain if the
+    # current context is not allowed to unlink the marker.
+    sh -c 'echo u:r:ksu:s0 > /proc/self/attr/exec 2>/dev/null; exec /system/bin/rm -f "$1"' sh "$VEC_DIS" 2>/dev/null
+    if [ -e "$VEC_DIS" ] && command -v su >/dev/null 2>&1; then
+        su -c "rm -f '$VEC_DIS'" >/dev/null 2>&1
+    fi
+    if [ ! -e "$VEC_DIS" ]; then
+        log "[*] vector guard: restored zygisk_vector (enabled next boot; inactive this boot)"
+    else
+        log "[!] vector guard: FAILED to restore $VEC_DIS - remove it manually or reboot"
+    fi
+}
+
 # The /dev/kmsg reader is a plain background process (not a subshell), so its
 # PID is the actual cat; cleanup kills and reaps it on every exit path.
 stop_kmsg_reader() {
@@ -40,6 +96,7 @@ cleanup() {
     [ "$_CLEANED" = "1" ] && return 0
     _CLEANED=1
     stop_kmsg_reader
+    vector_guard_restore
     [ -n "$KS_TMP" ] && rm -f "$KS_TMP" 2>/dev/null
     [ -n "$KM" ] && rm -f "$KM" 2>/dev/null
     if [ -n "$SIGV" ] && [ -e "$SIGF" ]; then
@@ -287,6 +344,7 @@ else
         if grep -q "^kernelsu " /proc/modules; then log "[+] loaded rc=$rc"; : > "$OUT.manager-started" 2>/dev/null; return 0; fi
         log "[-] not loaded rc=$rc"; return 1
     }
+    if ! soft_reboot_enabled && fix_vector_reboot_enabled; then vector_guard_arm; fi
     OK=0
     # VERIFIED ORDER (OnePlus 13 / 6.6.118 / ksud 3.3.1).
     # Plain "--allow-shell --package-name" is the one that works.  Passing --kmi
@@ -302,6 +360,7 @@ else
     if [ $OK = 0 ]; then try_load && OK=1; fi
     log "[*] ladder ok=$OK"
     sleep 1                       # ksud enables selinux_hide shortly after module_init
+    vector_guard_restore
     stop_kmsg_reader
     if [ "$OK" = 1 ]; then
         fake_status_verdict

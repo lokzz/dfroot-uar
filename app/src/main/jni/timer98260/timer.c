@@ -1607,6 +1607,35 @@ static void write_ksu_script(void)
           " sed 's/-[^-]*==$//')\n", f);
     fputs("case \"$PKG\" in *.*) ;; *) PKG= ;; esac\n", f);
     fputs("echo \"[ksu] pkg=${PKG:-unknown}\"\n", f);
+    /* DFRoot: keep zygisk_vector out of this late-load when soft_reboot=false.
+     * Vector's daemon restarts zygote via ctl.restart when loaded late. */
+    fputs("VEC_MOD=/data/adb/modules/zygisk_vector\n", f);
+    fputs("VEC_DIS=$VEC_MOD/disable\n", f);
+    fputs("VEC_ARMED=0\n", f);
+    fputs("DF_PREFS=/data/user_de/0/df.root.uar/shared_prefs/dfroot.xml\n", f);
+    fputs("soft_reboot_enabled() {\n", f);
+    fputs("  [ -r \"$DF_PREFS\" ] || return 1\n", f);
+    fputs("  tr '\\n' ' ' < \"$DF_PREFS\" 2>/dev/null | grep -q 'name=\"soft_reboot\"[^>]*value=\"true\"'\n", f);
+    fputs("}\n", f);
+    fputs("fix_vector_reboot_enabled() {\n", f);
+    fputs("  [ -r \"$DF_PREFS\" ] || return 0\n", f);
+    fputs("  ! tr '\\n' ' ' < \"$DF_PREFS\" 2>/dev/null | grep -q 'name=\"fix_vector_reboot\"[^>]*value=\"false\"'\n", f);
+    fputs("}\n", f);
+    fputs("vec_guard_arm() {\n", f);
+    fputs("  [ -d \"$VEC_MOD\" ] || return 0\n", f);
+    fputs("  if [ -e \"$VEC_DIS\" ]; then echo '[ksu] vector guard: zygisk_vector already disabled; left as-is'; return 0; fi\n", f);
+    fputs("  if (set -C; : > \"$VEC_DIS\") 2>/dev/null; then chmod 644 \"$VEC_DIS\" 2>/dev/null; VEC_ARMED=1; echo '[ksu] vector guard: temporarily disabled zygisk_vector for late-load (soft_reboot=false)'; else echo \"[ksu] vector guard: could not create $VEC_DIS\"; fi\n", f);
+    fputs("}\n", f);
+    fputs("vec_guard_restore() {\n", f);
+    fputs("  [ \"$VEC_ARMED\" = 1 ] || return 0\n", f);
+    fputs("  VEC_ARMED=0\n", f);
+    fputs("  if rm -f \"$VEC_DIS\" 2>/dev/null && [ ! -e \"$VEC_DIS\" ]; then echo '[ksu] vector guard: restored zygisk_vector (enabled next boot; inactive this boot)'; return 0; fi\n", f);
+    fputs("  sh -c 'echo u:r:ksu:s0 > /proc/self/attr/exec 2>/dev/null; exec /system/bin/rm -f \"$1\"' sh \"$VEC_DIS\" 2>/dev/null\n", f);
+    fputs("  if [ -e \"$VEC_DIS\" ] && command -v su >/dev/null 2>&1; then su -c \"rm -f '$VEC_DIS'\" >/dev/null 2>&1; fi\n", f);
+    fputs("  if [ ! -e \"$VEC_DIS\" ]; then echo '[ksu] vector guard: restored zygisk_vector (enabled next boot; inactive this boot)'; else echo \"[ksu] vector guard: FAILED to restore $VEC_DIS\"; fi\n", f);
+    fputs("}\n", f);
+    fputs("trap vec_guard_restore EXIT\n", f);
+    fputs("if ! soft_reboot_enabled && fix_vector_reboot_enabled; then vec_guard_arm; fi\n", f);
     /*
      * 0.49：如果 /data/local/tmp/kernelsu.ko 存在，直接 insmod —— 这是给自己
      * 编的模块留的入口。insmod 的报错比 ksud 的 rc 有用得多：
@@ -1652,6 +1681,7 @@ static void write_ksu_script(void)
     fputs("if ! loaded; then try_load; fi\n", f);
     fputs("if loaded; then echo KSU_LOADED; else echo KSU_MISSING;"
           " dmesg 2>/dev/null | tail -15; fi\n", f);
+    fputs("vec_guard_restore\n", f);
     fputs("true\n", f);
     fputs("echo \"[ksu] enforce=$(getenforce)\"\n", f);
     fclose(f);

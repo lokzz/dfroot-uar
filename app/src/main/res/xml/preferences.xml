@@ -13,15 +13,21 @@
         android:defaultValue="false" />
 
     <SwitchPreference
-        android:key="disable_modules"
-        android:title="Disable KSU Modules"
-        android:summary="Turn this on if a broken module is crashing your device. The next run will launch with all modules disabled."
-        android:defaultValue="false" />
+        android:key="fix_vector_reboot"
+        android:title="Fix Vector Reboot"
+        android:summary="Temporarily hide the Vector module during late-load so its daemon does not restart zygote."
+        android:defaultValue="true" />
 
     <SwitchPreference
         android:key="show_uar_verification"
         android:title="Show UAR Verification"
         android:summary="Show the helper verification/status block at the end of UAR exploit logs"
+        android:defaultValue="false" />
+
+    <SwitchPreference
+        android:key="disable_modules"
+        android:title="Disable KSU Modules"
+        android:summary="Turn this on if a broken module is crashing your device. The next run will launch with all modules disabled."
         android:defaultValue="false" />
 
 </PreferenceScreen>

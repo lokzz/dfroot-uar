@@ -13,20 +13,39 @@
 #define KSUD       "/data/adb/ksud"
 #define PREFS_PATH "/data/user_de/0/df.root.uar/shared_prefs/dfroot.xml"
 #define MODULES_DIR "/data/adb/modules"
+/* JingMatrix Vector's service.sh starts its daemon during ksud late-load; the
+ * daemon cannot inject into the already-running system_server and issues
+ * "ctl.restart zygote" after its retries. Its restart is not gated by DFRoot's
+ * soft_reboot pref, so keep this one module out of late-load when the pref is
+ * off. The KernelSU "disable" marker is the same mechanism disable_modules()
+ * uses below; remove it right after late-load so the module still runs on the
+ * next boot. */
+#define VECTOR_MOD   MODULES_DIR "/zygisk_vector"
+#define VECTOR_DIS   VECTOR_MOD "/disable"
+/* Sidecar marks a disable marker as DFRoot-owned so a marker left behind by a
+ * reboot/crash during late-load can be reclaimed on the next run. A disable
+ * marker without this sidecar is treated as an intentional user disable. */
+#define VECTOR_OWN   VECTOR_MOD "/.dfroot_guard"
 
-static int pref_true(const char *buf, const char *key)
+static int pref_bool(const char *buf, const char *key, int def)
 {
     char needle[64];
     snprintf(needle, sizeof(needle), "name=\"%s\"", key);
     char *p = strstr(buf, needle);
-    if (!p) return 0;
+    if (!p) return def;
     char *tag_end = strchr(p, '>');
-    char *v = strstr(p, "value=\"true\"");
-    return v && tag_end && v < tag_end;
+    if (!tag_end) return def;
+    char *t = strstr(p, "value=\"true\"");
+    if (t && t < tag_end) return 1;
+    char *f = strstr(p, "value=\"false\"");
+    if (f && f < tag_end) return 0;
+    return def;
 }
 
+static int run_ctx(const char *ctx, char *const argv[]);
+
 static int read_prefs(char *su_manager, size_t su_manager_size, int *soft_reboot,
-                      int *disable_modules)
+                      int *disable_modules, int *fix_vector_reboot)
 {
     int fd = open(PREFS_PATH, O_RDONLY);
     if (fd < 0) return -1;
@@ -47,8 +66,9 @@ static int read_prefs(char *su_manager, size_t su_manager_size, int *soft_reboot
     memcpy(su_manager, p, len);
     su_manager[len] = '\0';
 
-    *soft_reboot = pref_true(buf, "soft_reboot");
-    *disable_modules = pref_true(buf, "disable_modules");
+    *soft_reboot = pref_bool(buf, "soft_reboot", 0);
+    *disable_modules = pref_bool(buf, "disable_modules", 0);
+    *fix_vector_reboot = pref_bool(buf, "fix_vector_reboot", 1);
 
     return 0;
 }
@@ -173,6 +193,73 @@ static void touch(const char *path)
         close(fd);
 }
 
+static int vector_own_marker(void)
+{
+    int fd = open(VECTOR_OWN, O_CREAT | O_TRUNC | O_WRONLY, 0644);
+    if (fd < 0)
+        return -1;
+    close(fd);
+    return 0;
+}
+
+/* Temporarily mark only zygisk_vector disabled for this late-load.
+ * Returns 1 if this call owns the marker (so it must be removed), 0 if the
+ * module is absent or was already disabled by the user, -1 on error. */
+static int vector_guard_arm(void)
+{
+    struct stat st;
+    if (stat(VECTOR_MOD, &st) != 0 || !S_ISDIR(st.st_mode))
+        return 0;
+    if (access(VECTOR_DIS, F_OK) == 0) {
+        if (access(VECTOR_OWN, F_OK) != 0) {
+            touch("/dev/dfv2");
+            return 0;
+        }
+        /* Stale DFRoot-owned marker from an interrupted run: drop it and arm
+         * a fresh one so this late-load restores the module afterwards. */
+        if (unlink(VECTOR_DIS) != 0) {
+            touch("/dev/dfve1");
+            return -1;
+        }
+        touch("/dev/dfv3");
+    }
+    if (vector_own_marker() != 0) {
+        touch("/dev/dfve1");
+        return -1;
+    }
+    int fd = open(VECTOR_DIS, O_CREAT | O_EXCL | O_WRONLY, 0644);
+    if (fd < 0) {
+        unlink(VECTOR_OWN);
+        touch("/dev/dfve1");
+        return -1;
+    }
+    close(fd);
+    touch("/dev/dfv0");
+    return 1;
+}
+
+static void vector_guard_restore(int armed)
+{
+    if (armed != 1)
+        return;
+    if (unlink(VECTOR_DIS) == 0 && access(VECTOR_DIS, F_OK) != 0) {
+        unlink(VECTOR_OWN);
+        touch("/dev/dfv1");
+        return;
+    }
+    /* ksud late-load switches SELinux back to enforcing; the init-context
+     * bootstrap can then be denied unlinking the marker. Retry with the ksu
+     * domain, the same transition the soft-reboot branch below uses. */
+    if (run_ctx("u:r:ksu:s0",
+                (char *[]){ "/system/bin/rm", "-f", VECTOR_DIS, VECTOR_OWN, NULL }) == 0 &&
+        access(VECTOR_DIS, F_OK) != 0) {
+        unlink(VECTOR_OWN);
+        touch("/dev/dfv1");
+    } else {
+        touch("/dev/dfve0");
+    }
+}
+
 /* Mark every installed module disabled before ksud runs. A broken module
  * otherwise loads on the next boot and bootloops the device. */
 static int disable_modules(void)
@@ -197,8 +284,9 @@ int main(void)
 {
     touch("/dev/dfm1");
     char su_manager[256];
-    int soft_reboot, disable_mods;
-    if (read_prefs(su_manager, sizeof(su_manager), &soft_reboot, &disable_mods) != 0) {
+    int soft_reboot, disable_mods, fix_vector_reboot;
+    if (read_prefs(su_manager, sizeof(su_manager), &soft_reboot, &disable_mods,
+                   &fix_vector_reboot) != 0) {
         touch("/dev/dfme0");
         return 1;
     }
@@ -219,8 +307,21 @@ int main(void)
         }
     }
 
+    int vector_armed = 0;
+    if (!soft_reboot && fix_vector_reboot && !disable_mods)
+        vector_armed = vector_guard_arm();
+
     touch("/dev/dfm5");    
-    if (run_ctx(NULL, (char *[]){ KSUD_STAGE, "late-load", "--package-name", su_manager, NULL }) == 0) {
+    int late_rc = run_ctx(NULL, (char *[]){ KSUD_STAGE, "late-load", "--package-name", su_manager, NULL });
+    if (vector_armed > 0) {
+        /* Give ksud's module-script launcher a moment to finish, then put the
+         * module back. If ksud is still alive, wait for it (bounded). */
+        for (int i = 0; i < 20 && late_load_running(); i++)
+            usleep(100000);
+        usleep(200000);
+        vector_guard_restore(vector_armed);
+    }
+    if (late_rc == 0) {
         touch("/dev/dfm6");
         if (soft_reboot) {
             while (late_load_running()) sleep(1);

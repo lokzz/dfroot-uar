@@ -59,16 +59,19 @@ public class MainActivity extends Activity implements IReporter {
     private static final String EXPLOIT_UAR = "UAR (CVE-2026-143204)";
     private static final String EXPLOIT_TIMER = "TimerUAF (CVE-2026-98260)";
     private static final String EXPLOIT_UHID = "UhidRoot (CVE-2026-99491)";
+    private static final String EXPLOIT_VMA = "VMA Pad (CVE-2026-58845)";
+    private static final String EXPLOIT_BADEPOLL = "Bad Epoll (CVE-2026-46242)";
+    private static final String EXPLOIT_HIST = "Hist UAF (CVE-2026-99235)";
 
     private static final String[] TYPE_LABELS = {
             "Legacy",
-            "App-Domain",
-            "Fraggap (CVE-2026-53362)"
+            "Fraggap (CVE-2026-53362)",
+            "App-Domain"
     };
     private static final String[] TYPE_VALUES = {
             ExploitRunner.METHOD_UAR,
-            ExploitRunner.METHOD_UAR_APPDOMAIN,
-            ExploitRunner.METHOD_UAR_FRAGGAP
+            ExploitRunner.METHOD_UAR_FRAGGAP,
+            ExploitRunner.METHOD_UAR_APPDOMAIN
     };
 
     private interface PickHandler {
@@ -94,6 +97,9 @@ public class MainActivity extends Activity implements IReporter {
         return ExploitRunner.METHOD_DFROOT.equals(method)
                 || ExploitRunner.METHOD_TIMER98260.equals(method)
                 || ExploitRunner.METHOD_UHID99491.equals(method)
+                || ExploitRunner.METHOD_VMA58845.equals(method)
+                || ExploitRunner.METHOD_BADEPOLL.equals(method)
+                || ExploitRunner.METHOD_HIST99235.equals(method)
                 || isUarMethod(method);
     }
 
@@ -194,8 +200,14 @@ public class MainActivity extends Activity implements IReporter {
         boolean uar = isUarMethod(mMethod);
         boolean timer = ExploitRunner.METHOD_TIMER98260.equals(mMethod);
         boolean uhid = ExploitRunner.METHOD_UHID99491.equals(mMethod);
-        exploitValue.setText(uhid ? EXPLOIT_UHID
-                : (timer ? EXPLOIT_TIMER : (uar ? EXPLOIT_UAR : EXPLOIT_DIRTYFRAG)));
+        boolean vma = ExploitRunner.METHOD_VMA58845.equals(mMethod);
+        boolean badEpoll = ExploitRunner.METHOD_BADEPOLL.equals(mMethod);
+        boolean hist = ExploitRunner.METHOD_HIST99235.equals(mMethod);
+        exploitValue.setText(hist ? EXPLOIT_HIST
+                : (badEpoll ? EXPLOIT_BADEPOLL
+                : (vma ? EXPLOIT_VMA
+                : (uhid ? EXPLOIT_UHID
+                : (timer ? EXPLOIT_TIMER : (uar ? EXPLOIT_UAR : EXPLOIT_DIRTYFRAG))))));
         if (!uar) {
             typeValue.setText("None (Default)");
             typeValue.setTextColor(0xFF5F7367);
@@ -210,7 +222,7 @@ public class MainActivity extends Activity implements IReporter {
         if (ExploitRunner.METHOD_UAR.equals(mMethod)) {
             typeValue.setText(TYPE_LABELS[0]);
             typeValue.setTextColor(0xFF6D8075);
-        } else if (ExploitRunner.METHOD_UAR_APPDOMAIN.equals(mMethod)) {
+        } else if (ExploitRunner.METHOD_UAR_FRAGGAP.equals(mMethod)) {
             typeValue.setText(TYPE_LABELS[1]);
             typeValue.setTextColor(0xFFFFFFFF);
         } else {
@@ -255,17 +267,27 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private void showExploitPopup() {
-        String[] items = {EXPLOIT_DIRTYFRAG, EXPLOIT_UAR, EXPLOIT_TIMER, EXPLOIT_UHID};
+        String[] items = {EXPLOIT_DIRTYFRAG, EXPLOIT_UAR, EXPLOIT_TIMER,
+                EXPLOIT_VMA, EXPLOIT_UHID, EXPLOIT_HIST, EXPLOIT_BADEPOLL};
         int selected = isUarMethod(mMethod) ? 1
                 : (ExploitRunner.METHOD_TIMER98260.equals(mMethod) ? 2
-                : (ExploitRunner.METHOD_UHID99491.equals(mMethod) ? 3 : 0));
+                : (ExploitRunner.METHOD_VMA58845.equals(mMethod) ? 3
+                : (ExploitRunner.METHOD_UHID99491.equals(mMethod) ? 4
+                : (ExploitRunner.METHOD_HIST99235.equals(mMethod) ? 5
+                : (ExploitRunner.METHOD_BADEPOLL.equals(mMethod) ? 6 : 0)))));
         showTextDropdown(exploitSelector, items, selected, -1, index -> {
             if (index == 1) {
                 setMethod(mLastUarType, true);
             } else if (index == 2) {
                 setMethod(ExploitRunner.METHOD_TIMER98260, true);
             } else if (index == 3) {
+                setMethod(ExploitRunner.METHOD_VMA58845, true);
+            } else if (index == 4) {
                 setMethod(ExploitRunner.METHOD_UHID99491, true);
+            } else if (index == 5) {
+                setMethod(ExploitRunner.METHOD_HIST99235, true);
+            } else if (index == 6) {
+                setMethod(ExploitRunner.METHOD_BADEPOLL, true);
             } else {
                 setMethod(ExploitRunner.METHOD_DFROOT, true);
             }
@@ -273,7 +295,7 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private void showTypePopup() {
-        int selected = 1;
+        int selected = 0;
         for (int i = 0; i < TYPE_VALUES.length; i++) {
             if (TYPE_VALUES[i].equals(mMethod)) {
                 selected = i;

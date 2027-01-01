@@ -47,6 +47,9 @@
 
 #define DEFAULT_MARKER "/data/local/tmp/ksu_load_marker.txt"
 #define DEFAULT_PACKAGE "me.yuki.fina"
+#define DF_PREFS_PATH "/data/user_de/0/df.root.uar/shared_prefs/dfroot.xml"
+#define VECTOR_MODULE_DIR "/data/adb/modules/zygisk_vector"
+#define VECTOR_DISABLE VECTOR_MODULE_DIR "/disable"
 #ifndef KSUD_APP_ROOT
 #define KSUD_APP_ROOT "/data/app"
 #endif
@@ -273,6 +276,77 @@ static int read_file(const char *path, char *buf, size_t cap)
 		return -1;
 	buf[n] = 0;
 	return (int)n;
+}
+
+/* DFRoot: Vector's daemon issues `ctl.restart zygote` when it is started by
+ * ksud late-load, independent of DFRoot's soft_reboot pref. When soft_reboot
+ * is off, hide only zygisk_vector from this late-load via the KernelSU
+ * `disable` marker, then remove the marker while the permissive window is
+ * reopened below so the module loads normally on the next boot. */
+static int df_soft_reboot_enabled(void)
+{
+	char buf[4096];
+	int n = read_file(DF_PREFS_PATH, buf, sizeof(buf));
+	char *p, *tag_end, *v;
+
+	if (n <= 0)
+		return 0;
+	buf[n] = 0;
+	p = strstr(buf, "name=\"soft_reboot\"");
+	if (p == NULL)
+		return 0;
+	tag_end = strchr(p, '>');
+	v = strstr(p, "value=\"true\"");
+	return v != NULL && tag_end != NULL && v < tag_end;
+}
+
+static int df_fix_vector_reboot_enabled(void)
+{
+	char buf[4096];
+	int n = read_file(DF_PREFS_PATH, buf, sizeof(buf));
+	char *p, *tag_end, *v;
+
+	if (n <= 0)
+		return 1;
+	buf[n] = 0;
+	p = strstr(buf, "name=\"fix_vector_reboot\"");
+	if (p == NULL)
+		return 1;
+	tag_end = strchr(p, '>');
+	v = strstr(p, "value=\"false\"");
+	return !(v != NULL && tag_end != NULL && v < tag_end);
+}
+
+static int vector_guard_arm(void)
+{
+	struct stat st;
+	int fd;
+
+	if (stat(VECTOR_MODULE_DIR, &st) != 0 || !S_ISDIR(st.st_mode))
+		return 0;
+	if (access(VECTOR_DISABLE, F_OK) == 0) {
+		logline("VECTOR_GUARD=already-disabled\n");
+		return 0;
+	}
+	fd = open(VECTOR_DISABLE, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC,
+		  0644);
+	if (fd < 0) {
+		logline("VECTOR_GUARD_ARM_FAIL errno=%d\n", errno);
+		return 0;
+	}
+	close(fd);
+	logline("VECTOR_GUARD=armed\n");
+	return 1;
+}
+
+static void vector_guard_restore(int armed)
+{
+	if (!armed)
+		return;
+	if (unlink(VECTOR_DISABLE) == 0)
+		logline("VECTOR_GUARD=restored\n");
+	else
+		logline("VECTOR_GUARD_RESTORE_FAIL errno=%d\n", errno);
 }
 
 static void read_val(const char *tag, const char *path)
@@ -1357,6 +1431,7 @@ int main(int argc, char **argv)
 	char rel[256] = "";
 	char kmi[128] = "";
 	int live, have_kmi;
+	int vector_armed = 0;
 
 	if (slash != NULL) {
 		size_t dlen = (size_t)(slash - marker + 1);
@@ -1542,6 +1617,8 @@ int main(int argc, char **argv)
 	if (!live) {
 		pid_t pid;
 
+		if (!df_soft_reboot_enabled() && df_fix_vector_reboot_enabled())
+			vector_armed = vector_guard_arm();
 		logline("LATE_LOAD_BEGIN\n");
 		unlink(g_late_log);
 		pid = fork();
@@ -1697,6 +1774,9 @@ int main(int argc, char **argv)
 			}
 		}
 	}
+
+	vector_guard_restore(vector_armed);
+	vector_armed = 0;
 
 	if (live && access("/data/adb/ksud", X_OK) == 0) {
 		char *argv_mark[] = { "/data/adb/ksud", "debug", "mark",
