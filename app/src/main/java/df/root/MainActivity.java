@@ -271,33 +271,33 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private void showExploitPopup() {
-        String[] items = {EXPLOIT_DIRTYFRAG, EXPLOIT_UAR, EXPLOIT_TIMER,
-                EXPLOIT_VMA, EXPLOIT_UHID, EXPLOIT_HIST, EXPLOIT_BADEPOLL,
-                EXPLOIT_DIRTYCLONE};
-        int selected = isUarMethod(mMethod) ? 1
-                : (ExploitRunner.METHOD_TIMER98260.equals(mMethod) ? 2
-                : (ExploitRunner.METHOD_VMA58845.equals(mMethod) ? 3
-                : (ExploitRunner.METHOD_UHID99491.equals(mMethod) ? 4
-                : (ExploitRunner.METHOD_HIST99235.equals(mMethod) ? 5
-                : (ExploitRunner.METHOD_BADEPOLL.equals(mMethod) ? 6
-                : (ExploitRunner.METHOD_DIRTYCLONE.equals(mMethod) ? 7 : 0))))));
+        String[] items = {EXPLOIT_DIRTYFRAG, EXPLOIT_DIRTYCLONE, EXPLOIT_UAR,
+                EXPLOIT_TIMER, EXPLOIT_VMA, EXPLOIT_UHID, EXPLOIT_HIST,
+                EXPLOIT_BADEPOLL};
+        int selected = isUarMethod(mMethod) ? 2
+                : (ExploitRunner.METHOD_DIRTYCLONE.equals(mMethod) ? 1
+                : (ExploitRunner.METHOD_TIMER98260.equals(mMethod) ? 3
+                : (ExploitRunner.METHOD_VMA58845.equals(mMethod) ? 4
+                : (ExploitRunner.METHOD_UHID99491.equals(mMethod) ? 5
+                : (ExploitRunner.METHOD_HIST99235.equals(mMethod) ? 6
+                : (ExploitRunner.METHOD_BADEPOLL.equals(mMethod) ? 7 : 0))))));
         showTextDropdown(exploitSelector, items, selected, -1, index -> {
-            if (index == 1) {
-                setMethod(mLastUarType, true);
-            } else if (index == 2) {
-                setMethod(ExploitRunner.METHOD_TIMER98260, true);
-            } else if (index == 3) {
-                setMethod(ExploitRunner.METHOD_VMA58845, true);
-            } else if (index == 4) {
-                setMethod(ExploitRunner.METHOD_UHID99491, true);
-            } else if (index == 5) {
-                setMethod(ExploitRunner.METHOD_HIST99235, true);
-            } else if (index == 6) {
-                setMethod(ExploitRunner.METHOD_BADEPOLL, true);
-            } else if (index == 7) {
-                setMethod(ExploitRunner.METHOD_DIRTYCLONE, true);
-            } else {
+            if (index == 0) {
                 setMethod(ExploitRunner.METHOD_DFROOT, true);
+            } else if (index == 1) {
+                setMethod(ExploitRunner.METHOD_DIRTYCLONE, true);
+            } else if (index == 2) {
+                setMethod(mLastUarType, true);
+            } else if (index == 3) {
+                setMethod(ExploitRunner.METHOD_TIMER98260, true);
+            } else if (index == 4) {
+                setMethod(ExploitRunner.METHOD_VMA58845, true);
+            } else if (index == 5) {
+                setMethod(ExploitRunner.METHOD_UHID99491, true);
+            } else if (index == 6) {
+                setMethod(ExploitRunner.METHOD_HIST99235, true);
+            } else if (index == 7) {
+                setMethod(ExploitRunner.METHOD_BADEPOLL, true);
             }
         });
     }

@@ -160,7 +160,8 @@
             android:textIsSelectable="true"
             android:textSize="11sp"
             android:background="@android:color/black"
-            android:textColor="@android:color/white" />
+            android:textColor="@android:color/white"
+            android:defaultFocusHighlightEnabled="false" />
 
     </ScrollView>
 
