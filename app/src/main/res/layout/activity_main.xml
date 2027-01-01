@@ -159,7 +159,8 @@
             android:fontFamily="monospace"
             android:textIsSelectable="true"
             android:textSize="11sp"
-            android:textColor="?android:attr/textColorPrimary" />
+            android:background="@android:color/black"
+            android:textColor="@android:color/white" />
 
     </ScrollView>
 
